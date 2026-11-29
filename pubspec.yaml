@@ -40,6 +40,7 @@ dependencies:
   app_settings: ^5.1.1
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
+  lucide_icons: ^0.257.0
 
 flutter_launcher_icons:
   android: true
@@ -62,7 +63,6 @@ flutter_native_splash:
 
 flutter:
   assets:
-    - assets/img/Banner.jpg
     - assets/img/
     - assets/markers/
 

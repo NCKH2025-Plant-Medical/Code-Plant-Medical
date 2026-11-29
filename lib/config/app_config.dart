@@ -1,24 +1,26 @@
 class AppConfig {
-  /// Cloud cho nhận diện, xác thực, chat, tra cứu và vườn dược liệu.
+  /// Cloud Server Production (222.255.184.116).
   static const cloudUrl = 'http://222.255.184.116';
 
-  /// Localhost máy tính nhìn từ Android Emulator.
-  /// Web/desktop: --dart-define=LOCAL_BACKEND_URL=http://localhost:8000
-  /// Điện thoại thật: dùng IP LAN của máy tính, cổng 8000.
+  /// Mặc định trỏ trực tiếp đến Cloud Server cho môi trường Production.
+  /// Nếu muốn debug local trong môi trường dev, có thể ghi đè bằng --dart-define:
+  /// Android Emulator: --dart-define=LOCAL_BACKEND_URL=http://10.0.2.2:8000
+  /// Web/Desktop: --dart-define=LOCAL_BACKEND_URL=http://localhost:8000
   static const localBackendUrl = String.fromEnvironment(
     'LOCAL_BACKEND_URL',
-    defaultValue: 'http://10.0.2.2:8000',
+    defaultValue: cloudUrl,
   );
 
   static const detectUrl = String.fromEnvironment(
     'DETECT_URL',
-    defaultValue: localBackendUrl,
+    defaultValue: cloudUrl,
   );
 
-  /// API local ghi sự kiện tìm kiếm và ảnh cải thiện AI vào MongoDB dùng chung với admin.
+  /// API ghi nhận sự kiện tìm kiếm, lỗi ứng dụng (telemetry) và feedback người dùng.
+  /// Đã được triển khai đồng bộ trên Cloud Server.
   static const adminBridgeUrl = String.fromEnvironment(
     'ADMIN_BRIDGE_URL',
-    defaultValue: localBackendUrl,
+    defaultValue: cloudUrl,
   );
 
   // Giữ tương thích với cấu hình cũ; các chức năng chung vẫn dùng cloud.

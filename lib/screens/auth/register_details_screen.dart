@@ -1,11 +1,10 @@
 import 'dart:async';
 import 'package:thunghiem1/widgets/error_dialog.dart' as thunghiem1_dialog;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:thunghiem1/controllers/auth_notifier.dart';
 import 'package:thunghiem1/screens/shell/main_shell.dart';
-import 'package:thunghiem1/theme/app_colors.dart';
 
 /// Final step of the Registration flow.
 ///
@@ -134,194 +133,284 @@ class _RegisterDetailsScreenState extends State<RegisterDetailsScreen> {
     final isLoading = auth.status == AuthStatus.loading;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
+      backgroundColor: const Color(0xFFF5F6F5),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Đăng ký tài khoản',
-                  style: GoogleFonts.inter(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black87,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  GestureDetector(
+                    onTap: () => Navigator.of(context).pop(),
+                    child: Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                        border: Border.all(color: const Color(0xFFECEFED)),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x0A181D1A),
+                            blurRadius: 12,
+                            offset: Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        LucideIcons.chevronLeft,
+                        size: 20,
+                        color: Color(0xFF181D1A),
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Vui lòng điền thông tin cho tài khoản của bạn.',
-                  style: TextStyle(
-                    fontSize: 15,
-                    color: Colors.grey.shade600,
-                    height: 1.5,
+                  const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(LucideIcons.leaf, size: 18, color: Color(0xFF4A7C2C)),
+                      SizedBox(width: 6),
+                      Text(
+                        'Plant Vision',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF181D1A),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 40),
-
-                // Username field
-                _FieldLabel('Tên đăng nhập'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _usernameController,
-                  textInputAction: TextInputAction.next,
-                  decoration: _inputDecoration(
-                    hint: 'Ví dụ: NguyenVanA',
-                    icon: Icons.person_outline,
-                    suffix: _isCheckingUsername
-                        ? const SizedBox(
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Hoàn tất đăng ký',
+                        style: TextStyle(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF181D1A),
+                          letterSpacing: -0.5,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Container(
                             width: 20,
                             height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : (_isUsernameAvailable == true
-                              ? const Icon(
-                                  Icons.check_circle,
-                                  color: Colors.green,
-                                  size: 20,
-                                )
-                              : (_isUsernameAvailable == false
-                                    ? const Icon(
-                                        Icons.cancel,
-                                        color: Colors.red,
-                                        size: 20,
-                                      )
-                                    : null)),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'Vui lòng nhập tên đăng nhập';
-                    }
-                    if (_isUsernameAvailable == false) {
-                      return 'Tên đăng nhập đã tồn tại';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // Password field
-                _FieldLabel('Mật khẩu'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: _obscurePassword,
-                  textInputAction: TextInputAction.next,
-                  decoration: _inputDecoration(
-                    hint: '••••••••',
-                    icon: Icons.lock_outline,
-                    suffix: IconButton(
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 20,
-                        color: Colors.grey.shade500,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscurePassword = !_obscurePassword),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) return 'Vui lòng nhập mật khẩu';
-                    if (v.length < 6) {
-                      return 'Mật khẩu phải từ 6 ký tự';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // Confirm Password field
-                _FieldLabel('Xác nhận mật khẩu'),
-                const SizedBox(height: 8),
-                TextFormField(
-                  controller: _confirmController,
-                  obscureText: _obscureConfirm,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => isLoading ? null : _submit(),
-                  decoration: _inputDecoration(
-                    hint: '••••••••',
-                    icon: Icons.lock_outline,
-                    suffix: IconButton(
-                      icon: Icon(
-                        _obscureConfirm
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 20,
-                        color: Colors.grey.shade500,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscureConfirm = !_obscureConfirm),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.isEmpty) {
-                      return 'Vui lòng xác nhận mật khẩu';
-                    }
-                    if (v != _passwordController.text) {
-                      return 'Mật khẩu xác nhận không khớp';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 36),
-
-                // Submit button
-                SizedBox(
-                  width: double.infinity,
-                  height: 52,
-                  child: ElevatedButton(
-                    onPressed: isLoading ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                      disabledBackgroundColor: AppColors.primary.withValues(
-                        alpha: 0.5,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: isLoading
-                        ? const SizedBox(
-                            width: 22,
-                            height: 22,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Color(0xFF181D1A),
                             ),
-                          )
-                        : Text(
-                            'Tạo tài khoản',
-                            style: GoogleFonts.inter(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
+                            child: const Icon(
+                              LucideIcons.check,
+                              size: 12,
+                              color: Colors.white,
                             ),
                           ),
+                          const SizedBox(width: 8),
+                          const Text(
+                            'Số điện thoại đã xác minh',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF181D1A),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Form Card
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(24),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0x0A181D1A),
+                              blurRadius: 16,
+                              offset: Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // Username field
+                            const _FieldLabel('Tên đăng nhập'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _usernameController,
+                              textInputAction: TextInputAction.next,
+                              decoration: _inputDecoration(
+                                hint: 'Ví dụ: nguyenvana',
+                                icon: LucideIcons.user,
+                                suffix: _isCheckingUsername
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
+                                      )
+                                    : (_isUsernameAvailable == true
+                                        ? const Icon(
+                                            LucideIcons.checkCircle2,
+                                            color: Color(0xFF16A34A),
+                                            size: 18,
+                                          )
+                                        : (_isUsernameAvailable == false
+                                            ? const Icon(
+                                                LucideIcons.xCircle,
+                                                color: Color(0xFFDC2626),
+                                                size: 18,
+                                              )
+                                            : null)),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.trim().isEmpty) {
+                                  return 'Vui lòng nhập tên đăng nhập';
+                                }
+                                if (_isUsernameAvailable == false) {
+                                  return 'Tên đăng nhập đã tồn tại';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Password field
+                            const _FieldLabel('Mật khẩu'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              textInputAction: TextInputAction.next,
+                              decoration: _inputDecoration(
+                                hint: '••••••••',
+                                icon: LucideIcons.lock,
+                                suffix: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? LucideIcons.eyeOff
+                                        : LucideIcons.eye,
+                                    size: 18,
+                                    color: const Color(0xFF6C7570),
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
+                                ),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.isEmpty) {
+                                  return 'Vui lòng nhập mật khẩu';
+                                }
+                                if (v.length < 6) {
+                                  return 'Mật khẩu phải từ 6 ký tự';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 16),
+
+                            // Confirm Password field
+                            const _FieldLabel('Xác nhận mật khẩu'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _confirmController,
+                              obscureText: _obscureConfirm,
+                              textInputAction: TextInputAction.done,
+                              onFieldSubmitted: (_) =>
+                                  isLoading ? null : _submit(),
+                              decoration: _inputDecoration(
+                                hint: '••••••••',
+                                icon: LucideIcons.lock,
+                                suffix: IconButton(
+                                  icon: Icon(
+                                    _obscureConfirm
+                                        ? LucideIcons.eyeOff
+                                        : LucideIcons.eye,
+                                    size: 18,
+                                    color: const Color(0xFF6C7570),
+                                  ),
+                                  onPressed: () => setState(
+                                    () => _obscureConfirm = !_obscureConfirm,
+                                  ),
+                                ),
+                              ),
+                              validator: (v) {
+                                if (v == null || v.isEmpty) {
+                                  return 'Vui lòng xác nhận mật khẩu';
+                                }
+                                if (v != _passwordController.text) {
+                                  return 'Mật khẩu xác nhận không khớp';
+                                }
+                                return null;
+                              },
+                            ),
+                            const SizedBox(height: 24),
+
+                            // Submit button
+                            SizedBox(
+                              width: double.infinity,
+                              height: 52,
+                              child: ElevatedButton(
+                                onPressed: isLoading ? null : _submit,
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFF97D735),
+                                  foregroundColor: const Color(0xFF181D1A),
+                                  disabledBackgroundColor:
+                                      const Color(0xFF97D735)
+                                          .withValues(alpha: 0.5),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(9999),
+                                  ),
+                                  elevation: 0,
+                                ),
+                                child: isLoading
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          color: Color(0xFF181D1A),
+                                          strokeWidth: 2.5,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Tạo tài khoản',
+                                        style: TextStyle(
+                                          fontSize: 15,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
-
-  // ───────────────────────────────────────────────────
 
   InputDecoration _inputDecoration({
     required String hint,
@@ -330,22 +419,22 @@ class _RegisterDetailsScreenState extends State<RegisterDetailsScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: TextStyle(color: Colors.grey.shade400),
-      prefixIcon: Icon(icon, size: 20, color: Colors.grey.shade500),
+      hintStyle: const TextStyle(color: Color(0xFF9AA39E)),
+      prefixIcon: Icon(icon, size: 18, color: const Color(0xFF6C7570)),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFFF3F4F6),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      fillColor: const Color(0xFFF2F4F3),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(9999),
         borderSide: BorderSide.none,
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(9999),
         borderSide: const BorderSide(color: Colors.redAccent, width: 1),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(17),
+        borderRadius: BorderRadius.circular(9999),
         borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
       ),
     );

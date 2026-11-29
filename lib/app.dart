@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:thunghiem1/controllers/auth_notifier.dart';
-import 'package:thunghiem1/controllers/garden_notifier.dart';
 import 'package:thunghiem1/features/herbal_garden/state/herbal_garden_state.dart';
 import 'package:thunghiem1/screens/shell/main_shell.dart';
 import 'package:thunghiem1/theme/app_theme.dart';
@@ -28,7 +27,6 @@ class PlantVisionApp extends StatelessWidget {
           create: (_) => AuthNotifier()..init(),
         ),
         // Vườn Dược Liệu — state dùng chung cho màn hình vườn & chi tiết cây.
-        ChangeNotifierProvider<GardenNotifier>(create: (_) => GardenNotifier()),
         ChangeNotifierProvider<HerbalGardenController>(
           create: (_) => HerbalGardenController(),
         ),
@@ -55,9 +53,19 @@ class PlantVisionApp extends StatelessWidget {
                 scaffoldMessengerKey: globalSnackbarKey,
                 navigatorKey: globalNavigatorKey,
                 debugShowCheckedModeBanner: false,
+                locale: themeNotifier.locale,
                 theme: AppTheme.light,
                 darkTheme: AppTheme.dark,
                 themeMode: themeNotifier.themeMode,
+                builder: (context, child) {
+                  final mediaQuery = MediaQuery.of(context);
+                  return MediaQuery(
+                    data: mediaQuery.copyWith(
+                      textScaler: TextScaler.linear(themeNotifier.fontScale),
+                    ),
+                    child: child ?? const SizedBox.shrink(),
+                  );
+                },
                 home: MainShell(key: MainShell.shellKey),
               ),
             ),

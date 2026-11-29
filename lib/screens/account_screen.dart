@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:thunghiem1/controllers/auth_notifier.dart';
+import 'package:thunghiem1/core/app_strings.dart';
 import 'package:thunghiem1/screens/history_screen.dart';
 import 'package:thunghiem1/screens/review_feedback_screen.dart';
 import 'package:thunghiem1/screens/sign_in_screen.dart';
@@ -19,21 +21,99 @@ class AccountScreen extends StatelessWidget {
       (n) => n.isAuthenticated,
     );
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bgCanvas = isDark ? AppColors.darkBackground : const Color(0xFFF5F6F5);
+
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        title: Text(
-          isAuthenticated ? 'Hồ sơ cá nhân' : 'Tài khoản',
-          style: GoogleFonts.inter(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Colors.black87,
-          ),
+      backgroundColor: bgCanvas,
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildTopBar(context, isAuthenticated, isDark),
+            Expanded(
+              child: isAuthenticated
+                  ? const _LoggedInView()
+                  : const _GuestView(),
+            ),
+          ],
         ),
       ),
-      body: isAuthenticated ? const _LoggedInView() : const _GuestView(),
+    );
+  }
+
+  Widget _buildTopBar(
+    BuildContext context,
+    bool isAuthenticated,
+    bool isDark,
+  ) {
+    final bgSurface = isDark ? AppColors.darkSurface : Colors.white;
+    final textPrimary = isDark ? AppColors.darkOnSurface : const Color(0xFF181D1A);
+    final borderColor = isDark ? Colors.white12 : const Color(0xFFECEFED);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          if (Navigator.canPop(context))
+            GestureDetector(
+              onTap: () => Navigator.of(context).pop(),
+              child: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: bgSurface,
+                  border: Border.all(color: borderColor),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0A181D1A),
+                      blurRadius: 12,
+                      offset: Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(
+                  LucideIcons.chevronLeft,
+                  size: 20,
+                  color: textPrimary,
+                ),
+              ),
+            )
+          else
+            const SizedBox(width: 42),
+          if (isAuthenticated)
+            Text(
+              context.tr('profile_title'),
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w700,
+                color: textPrimary,
+              ),
+            )
+          else
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  LucideIcons.leaf,
+                  size: 18,
+                  color: Color(0xFF4A7C2C),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Plant Vision',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: textPrimary,
+                  ),
+                ),
+              ],
+            ),
+          if (isAuthenticated) const SizedBox(width: 42),
+        ],
+      ),
     );
   }
 }
@@ -43,147 +123,144 @@ class _GuestView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // TẠM ẨN: không cho xem lịch sử nhận diện khi chưa đăng nhập.
-    // Để bật lại, bỏ comment khối Padding "Lịch sử nhận diện" bên dưới.
-    return Column(
-      children: [
-        // Padding(
-        //   padding: const EdgeInsets.fromLTRB(20, 4, 20, 0),
-        //   child: Container(
-        //     decoration: BoxDecoration(
-        //       color: Theme.of(context).cardColor,
-        //       borderRadius: BorderRadius.circular(24),
-        //       boxShadow: [
-        //         BoxShadow(
-        //           color: Colors.black.withValues(alpha: 0.04),
-        //           blurRadius: 16,
-        //           offset: const Offset(0, 4),
-        //         ),
-        //       ],
-        //     ),
-        //     child: _ModernMenuTile(
-        //       icon: Icons.history_rounded,
-        //       title: 'Lịch sử nhận diện',
-        //       iconColor: Colors.blue.shade600,
-        //       onTap: () {
-        //         Navigator.push(
-        //           context,
-        //           MaterialPageRoute(builder: (_) => const ImagesListScreen()),
-        //         );
-        //       },
-        //       isFirst: true,
-        //       isLast: true,
-        //     ),
-        //   ),
-        // ),
-        Expanded(child: _buildContent(context)),
-      ],
-    );
-  }
-
-  Widget _buildContent(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.05),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.account_circle_outlined,
-                size: 80,
-                color: AppColors.primary,
-              ),
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: const Color(0xFFD4F2A7),
+              borderRadius: BorderRadius.circular(16),
             ),
-            const SizedBox(height: 24),
-            Text(
-              'Đăng nhập để trải nghiệm\nđầy đủ tính năng',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
+            child: const Icon(
+              LucideIcons.user,
+              size: 26,
+              color: Color(0xFF181D1A),
             ),
-            const SizedBox(height: 12),
-            Text(
-              'Lưu trữ lịch sử nhận diện, đánh dấu cây yêu thích và đồng bộ trên các thiết bị.',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: Colors.grey.shade600,
-                height: 1.5,
-              ),
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Tài khoản',
+            style: TextStyle(
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF181D1A),
+              letterSpacing: -0.5,
             ),
-            const SizedBox(height: 40),
-
-            // Login Button
-            SizedBox(
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: Image.asset(
+              'assets/img/LoginBanner.jpg',
+              height: 180,
               width: double.infinity,
-              height: 52,
-              child: ElevatedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (_) => const SignInScreen()),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                ),
-                child: Text(
-                  'Đăng nhập',
-                  style: GoogleFonts.inter(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                height: 180,
+                width: double.infinity,
+                color: const Color(0xFFE6F0E8),
+                child: const Icon(
+                  LucideIcons.sprout,
+                  size: 48,
+                  color: Color(0xFF2C6B47),
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+          ),
+          const SizedBox(height: 20),
+          const Text(
+            'Bộ sưu tập cây của bạn',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF181D1A),
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'Đăng nhập để lưu lịch sử nhận diện, đánh dấu cây yêu thích và đồng bộ trên các thiết bị.',
+            style: TextStyle(
+              fontSize: 14,
+              color: Color(0xFF6C7570),
+              height: 1.45,
+            ),
+          ),
+          const SizedBox(height: 28),
 
-            // Register Button
-            SizedBox(
-              width: double.infinity,
-              height: 52,
-              child: OutlinedButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          const PhoneInputScreen(flow: PhoneAuthFlow.register),
-                    ),
-                  );
-                },
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary, width: 1.5),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(30),
-                  ),
+          // Login Button
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const SignInScreen()),
+                );
+              },
+              icon: const Icon(
+                LucideIcons.logIn,
+                size: 18,
+                color: Color(0xFF181D1A),
+              ),
+              label: const Text(
+                'Đăng nhập',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF181D1A),
                 ),
-                child: Text(
-                  'Tạo tài khoản mới',
-                  style: GoogleFonts.inter(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF97D735),
+                foregroundColor: const Color(0xFF181D1A),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9999),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 12),
+
+          // Register Button
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: OutlinedButton(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        const PhoneInputScreen(flow: PhoneAuthFlow.register),
+                  ),
+                );
+              },
+              style: OutlinedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF2C6B47),
+                side: const BorderSide(color: Color(0xFF97D735), width: 1.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+              ),
+              child: const Text(
+                'Tạo tài khoản mới',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF2C6B47),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -199,119 +276,250 @@ class _LoggedInView extends StatelessWidget {
     final displayName = authNotifier.displayName;
     final avatarUrl = authNotifier.avatarUrl;
 
-    return SafeArea(
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. Header Section (User Profile)
-          _buildProfileHeader(context, displayName, avatarUrl, authNotifier),
+          // 1. Profile Banner Card
+          _buildProfileBanner(context, displayName, avatarUrl, authNotifier),
+          const SizedBox(height: 14),
 
-          const SizedBox(height: 28),
+          // 2. Stats Card (2 columns)
+          _buildStatsCard(context),
+          const SizedBox(height: 20),
 
-          // 2. Body Section
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-              child: Column(
-                children: [
-                  // Menu Group Card
-                  Container(
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).cardColor,
-                      borderRadius: BorderRadius.circular(24),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.04),
-                          blurRadius: 16,
-                          offset: const Offset(0, 4),
+          // 3. Section: Đóng góp
+          const Text(
+            'Đóng góp',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF181D1A),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0A181D1A),
+                  blurRadius: 16,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                _ModernMenuTile(
+                  icon: LucideIcons.image,
+                  title: 'Ảnh đã gửi',
+                  subtitle: 'Giúp cải thiện nhận diện AI',
+                  onTap: () {
+                    final userId = authNotifier.userId;
+                    if (userId == null) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ReviewFeedbackScreen(userId: userId),
+                      ),
+                    );
+                  },
+                  isFirst: true,
+                ),
+                const Divider(
+                  height: 1,
+                  indent: 68,
+                  endIndent: 16,
+                  color: Color(0xFFECEFED),
+                ),
+                _ModernMenuTile(
+                  icon: LucideIcons.messageSquare,
+                  title: 'Góp ý ứng dụng',
+                  subtitle: 'Chia sẻ trải nghiệm của bạn',
+                  onTap: () {
+                    _showAppFeedbackSheet(context, authNotifier.userId);
+                  },
+                  isLast: true,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+
+          // 4. Section: Tài khoản
+          const Text(
+            'Tài khoản',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF181D1A),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0A181D1A),
+                  blurRadius: 16,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                _ModernMenuTile(
+                  icon: LucideIcons.userCog,
+                  title: 'Chỉnh sửa hồ sơ cá nhân',
+                  subtitle: 'Đổi tên và ảnh đại diện',
+                  onTap: () => _showEditNameDialog(
+                    context,
+                    authNotifier,
+                    displayName,
+                  ),
+                  isFirst: true,
+                ),
+                const Divider(
+                  height: 1,
+                  indent: 68,
+                  endIndent: 16,
+                  color: Color(0xFFECEFED),
+                ),
+                _ModernMenuTile(
+                  icon: LucideIcons.keyRound,
+                  title: 'Đổi mật khẩu',
+                  subtitle: 'Cập nhật mật khẩu đăng nhập',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const PhoneInputScreen(
+                          flow: PhoneAuthFlow.forgotPassword,
                         ),
-                      ],
+                      ),
+                    );
+                  },
+                  isLast: true,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+
+          // 5. Logout Button
+          _buildLogoutButton(context, isLoggingOut, authNotifier),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileBanner(
+    BuildContext context,
+    String displayName,
+    String? avatarUrl,
+    AuthNotifier authNotifier,
+  ) {
+    final initials = displayName.trim().isNotEmpty
+        ? displayName
+            .trim()
+            .substring(0, displayName.trim().length >= 2 ? 2 : 1)
+            .toUpperCase()
+        : 'TK';
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFFD4F2A7),
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 28,
+            backgroundColor: Colors.white,
+            backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
+            child: avatarUrl == null
+                ? Text(
+                    initials,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF181D1A),
                     ),
-                    child: Column(
-                      children: [
-                        _ModernMenuTile(
-                          icon: Icons.history_rounded,
-                          title: 'Lịch sử nhận diện',
-                          iconColor: Colors.blue.shade600,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const ImagesListScreen(),
-                              ),
-                            );
-                          },
-                          isFirst: true,
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 56,
-                          endIndent: 16,
-                          color: Colors.black12,
-                        ),
-                        _ModernMenuTile(
-                          icon: Icons.photo_library_outlined,
-                          title: 'Ảnh đã gửi để cải thiện AI',
-                          iconColor: Colors.green.shade700,
-                          onTap: () {
-                            final userId = authNotifier.userId;
-                            if (userId == null) return;
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) =>
-                                    ReviewFeedbackScreen(userId: userId),
-                              ),
-                            );
-                          },
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 56,
-                          endIndent: 16,
-                          color: Colors.black12,
-                        ),
-                        _ModernMenuTile(
-                          icon: Icons.chat_bubble_outline_rounded,
-                          title: 'Đóng góp ý kiến về app',
-                          iconColor: Colors.deepPurple.shade600,
-                          onTap: () {
-                            _showAppFeedbackSheet(context, authNotifier.userId);
-                          },
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 56,
-                          endIndent: 16,
-                          color: Colors.black12,
-                        ),
-                        _ModernMenuTile(
-                          icon: Icons.favorite_rounded,
-                          title: 'Cây đã lưu',
-                          iconColor: Colors.pink.shade500,
-                          onTap: () {},
-                        ),
-                        const Divider(
-                          height: 1,
-                          indent: 56,
-                          endIndent: 16,
-                          color: Colors.black12,
-                        ),
-                        _ModernMenuTile(
-                          icon: Icons.settings_rounded,
-                          title: 'Cài đặt',
-                          iconColor: Colors.grey.shade700,
-                          onTap: () {},
-                          isLast: true,
-                        ),
-                      ],
+                  )
+                : null,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  displayName,
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF181D1A),
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFF16A34A),
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Text(
+                      'Đã kết nối',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFF2C6B47),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          GestureDetector(
+            onTap: () => _showEditNameDialog(context, authNotifier, displayName),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(9999),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    LucideIcons.pencil,
+                    size: 14,
+                    color: Color(0xFF181D1A),
+                  ),
+                  SizedBox(width: 6),
+                  Text(
+                    'Sửa',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF181D1A),
                     ),
                   ),
-
-                  const Spacer(),
-
-                  // 3. Logout Button
-                  _buildLogoutButton(context, isLoggingOut, authNotifier),
-                  const SizedBox(height: 24),
                 ],
               ),
             ),
@@ -321,107 +529,118 @@ class _LoggedInView extends StatelessWidget {
     );
   }
 
-  // --- WIDGET CHỨC NĂNG ---
-
-  Widget _buildProfileHeader(
-    BuildContext context,
-    String displayName,
-    String? avatarUrl,
-    AuthNotifier authNotifier,
-  ) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 24.0, left: 24.0, right: 24.0),
+  Widget _buildStatsCard(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A181D1A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
       child: Row(
         children: [
-          // Avatar với viền bọc ngoài (Stroke)
-          Container(
-            padding: const EdgeInsets.all(3), // Độ dày viền
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: AppColors.primary.withValues(alpha: 0.2),
-                width: 2,
+          Expanded(
+            child: InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ImagesListScreen()),
+                );
+              },
+              child: const Row(
+                children: [
+                  Icon(LucideIcons.scan, size: 20, color: Color(0xFF2C6B47)),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // TODO: Replace with live scan count when backend stats endpoint is wired
+                        Text(
+                          '24',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF181D1A),
+                          ),
+                        ),
+                        Text(
+                          'Cây đã quét',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF6C7570),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 18,
+                    color: Color(0xFF9AA39E),
+                  ),
+                ],
               ),
             ),
-            child: CircleAvatar(
-              radius: 36,
-              backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-              backgroundImage: avatarUrl != null
-                  ? NetworkImage(avatarUrl)
-                  : null,
-              child: avatarUrl == null
-                  ? const Icon(
-                      Icons.person_rounded,
-                      size: 36,
-                      color: AppColors.primary,
-                    )
-                  : null,
-            ),
           ),
-          const SizedBox(width: 16),
+          Container(
+            width: 1,
+            height: 36,
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            color: const Color(0xFFECEFED),
+          ),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        displayName,
-                        style: GoogleFonts.inter(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.black87,
-                          letterSpacing: -0.5,
+            child: InkWell(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ImagesListScreen()),
+                );
+              },
+              child: const Row(
+                children: [
+                  Icon(
+                    LucideIcons.bookmark,
+                    size: 20,
+                    color: Color(0xFF2C6B47),
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // TODO: Replace with live saved count when backend stats endpoint is wired
+                        Text(
+                          '12',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF181D1A),
+                          ),
                         ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                        Text(
+                          'Cây đã lưu',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF6C7570),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 4),
-                    // TẠM ẨN: nút đổi tên người dùng.
-                    // Để bật lại, bỏ comment IconButton bên dưới.
-                    // IconButton(
-                    //   visualDensity: VisualDensity.compact,
-                    //   padding: EdgeInsets.zero,
-                    //   constraints: const BoxConstraints(),
-                    //   tooltip: 'Đổi tên người dùng',
-                    //   icon: Icon(
-                    //     Icons.edit_outlined,
-                    //     size: 18,
-                    //     color: Colors.grey.shade600,
-                    //   ),
-                    //   onPressed: () => _showEditNameDialog(
-                    //     context,
-                    //     authNotifier,
-                    //     displayName,
-                    //   ),
-                    // ),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: Colors.green.shade500,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Đã kết nối',
-                      style: GoogleFonts.inter(
-                        fontSize: 14,
-                        color: Colors.green.shade700,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                  ),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 18,
+                    color: Color(0xFF9AA39E),
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -506,8 +725,8 @@ class _LoggedInView extends StatelessWidget {
   ) {
     return SizedBox(
       width: double.infinity,
-      height: 56,
-      child: TextButton(
+      height: 52,
+      child: OutlinedButton(
         onPressed: isLoggingOut
             ? null
             : () {
@@ -550,37 +769,38 @@ class _LoggedInView extends StatelessWidget {
                   ),
                 );
               },
-        style: TextButton.styleFrom(
-          backgroundColor: Colors.red.shade50,
-          foregroundColor: Colors.red.shade700,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: Colors.white,
+          foregroundColor: const Color(0xFFDC2626),
+          side: const BorderSide(color: Color(0xFFECEFED), width: 1.5),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16), // Bo góc mềm mại kiểu M3
+            borderRadius: BorderRadius.circular(9999),
           ),
         ),
         child: isLoggingOut
-            ? SizedBox(
+            ? const SizedBox(
                 width: 24,
                 height: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.5,
-                  color: Colors.red.shade400,
+                  color: Color(0xFFDC2626),
                 ),
               )
-            : Row(
+            : const Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
-                    Icons.logout_rounded,
-                    size: 22,
-                    color: Colors.red.shade600,
+                    LucideIcons.logOut,
+                    size: 20,
+                    color: Color(0xFFDC2626),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Text(
                     'Đăng xuất',
-                    style: GoogleFonts.inter(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.red.shade700,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFFDC2626),
                     ),
                   ),
                 ],
@@ -590,11 +810,10 @@ class _LoggedInView extends StatelessWidget {
   }
 }
 
-// Widget Menu thiết kế chuẩn Material với hiệu ứng chạm
 class _ModernMenuTile extends StatelessWidget {
   final IconData icon;
   final String title;
-  final Color iconColor;
+  final String? subtitle;
   final VoidCallback onTap;
   final bool isFirst;
   final bool isLast;
@@ -602,7 +821,7 @@ class _ModernMenuTile extends StatelessWidget {
   const _ModernMenuTile({
     required this.icon,
     required this.title,
-    required this.iconColor,
+    this.subtitle,
     required this.onTap,
     this.isFirst = false,
     this.isLast = false,
@@ -615,36 +834,50 @@ class _ModernMenuTile extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.vertical(
-          top: isFirst ? const Radius.circular(24) : Radius.zero,
-          bottom: isLast ? const Radius.circular(24) : Radius.zero,
+          top: isFirst ? const Radius.circular(20) : Radius.zero,
+          bottom: isLast ? const Radius.circular(20) : Radius.zero,
         ),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
           child: Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(8),
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color: iconColor.withValues(alpha: 0.1),
+                  color: const Color(0xFFE6F0E8),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, size: 22, color: iconColor),
+                child: Icon(icon, size: 19, color: const Color(0xFF2C6B47)),
               ),
-              const SizedBox(width: 16),
+              const SizedBox(width: 14),
               Expanded(
-                child: Text(
-                  title,
-                  style: GoogleFonts.inter(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.black87,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF181D1A),
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF6C7570),
+                        ),
+                      ),
+                  ],
                 ),
               ),
-              Icon(
-                Icons.chevron_right_rounded,
-                size: 24,
-                color: Colors.grey.shade400,
+              const Icon(
+                LucideIcons.chevronRight,
+                size: 18,
+                color: Color(0xFF9AA39E),
               ),
             ],
           ),

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:marquee/marquee.dart';
 import 'package:provider/provider.dart';
 import 'package:thunghiem1/controllers/auth_notifier.dart';
@@ -9,7 +10,6 @@ import 'package:thunghiem1/models/plants_model.dart';
 import 'package:thunghiem1/screens/plant_detail_sheet.dart';
 import 'package:thunghiem1/screens/history_screen.dart';
 import 'package:thunghiem1/services/user_plant_api_service.dart';
-import 'package:thunghiem1/theme/app_colors.dart';
 import 'package:thunghiem1/services/review_feedback_service.dart';
 
 class ResultScreen extends StatefulWidget {
@@ -193,15 +193,22 @@ class _ResultScreenState extends State<ResultScreen> {
     final displayList = _predictions.take(3).toList();
     if (displayList.isEmpty) {
       return Scaffold(
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          elevation: 0,
-          leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: Colors.black),
-            onPressed: () => Navigator.pop(context),
+        backgroundColor: const Color(0xFFF5F6F5),
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context),
+              const Expanded(
+                child: Center(
+                  child: Text(
+                    'Không nhận diện được loại cây nào',
+                    style: TextStyle(color: Color(0xFF6C7570), fontSize: 15),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
-        body: const Center(child: Text('Không nhận diện được loại cây nào')),
       );
     }
 
@@ -209,454 +216,696 @@ class _ResultScreenState extends State<ResultScreen> {
     final suggestions = displayList.skip(1).toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Colors.black),
-          onPressed: () => Navigator.pop(context),
-        ),
-        title: const Text(
-          'Kết quả nhận diện',
-          style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.share_outlined, color: Colors.black),
-            onPressed: () {},
-          ),
-          const Padding(
-            padding: EdgeInsets.only(right: 16.0),
-            child: CircleAvatar(
-              backgroundColor: AppColors.primary,
-              radius: 16,
-              child: Icon(Icons.person, size: 20, color: Colors.white),
-            ),
-          ),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16.0),
+      backgroundColor: const Color(0xFFF5F6F5),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'KẾT QUẢ NHẬN DIỆN TỐI ƯU',
-              style: TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 12),
-            _buildTopMatchCard(topMatch),
-            ...topMatch.warnings.map(
-              (warning) => Card(
-                color: Colors.orange.shade50,
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Cảnh báo cây dễ nhầm',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+            _buildHeader(context),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'KẾT QUẢ NHẬN DIỆN TỐI ƯU',
+                      style: TextStyle(
+                        color: Color(0xFF6C7570),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
                       ),
-                      Text(warning['warning_text']?.toString() ?? ''),
-                      Text(
-                        'Dễ nhầm với: ${warning['other_plant']?['common_name'] ?? ''}',
+                    ),
+                    const SizedBox(height: 12),
+                    _buildTopMatchCard(topMatch),
+                    ...topMatch.warnings.map(
+                      (warning) => Container(
+                        margin: const EdgeInsets.only(top: 12),
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: const Color(0xFFF59E0B).withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(
+                                  LucideIcons.alertTriangle,
+                                  size: 16,
+                                  color: Color(0xFFD97706),
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'Cảnh báo cây dễ nhầm',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF92400E),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              warning['warning_text']?.toString() ?? '',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF78350F),
+                              ),
+                            ),
+                            Text(
+                              'Dễ nhầm với: ${warning['other_plant']?['common_name'] ?? ''}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF78350F),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (suggestions.isNotEmpty) ...[
+                      const SizedBox(height: 22),
+                      const Text(
+                        'CÁC ĐỀ XUẤT KHÁC',
+                        style: TextStyle(
+                          color: Color(0xFF6C7570),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      ...suggestions.map((plant) => _buildSuggestionCard(plant)),
+                    ],
+                    if (_savedPlantId != null) ...[
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const ImagesListScreen(),
+                          ),
+                        ),
+                        icon: const Icon(
+                          LucideIcons.history,
+                          size: 18,
+                          color: Color(0xFF2C6B47),
+                        ),
+                        label: const Text(
+                          'Xem lịch sử đã lưu',
+                          style: TextStyle(
+                            color: Color(0xFF2C6B47),
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ],
-                  ),
-                ),
-              ),
-            ),
-
-            if (suggestions.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              const Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'CÁC ĐỀ XUẤT KHÁC',
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
+                    const SizedBox(height: 16),
+                    _buildWarningBox(),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 54,
+                      child: ElevatedButton.icon(
+                        onPressed: () => Navigator.pop(context),
+                        icon: const Icon(
+                          LucideIcons.camera,
+                          size: 20,
+                          color: Colors.white,
+                        ),
+                        label: const Text(
+                          'Chụp lại',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                          ),
+                        ),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF181D1A),
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(9999),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              ...suggestions.map((plant) => _buildSuggestionCard(plant)),
-            ],
-
-            const SizedBox(height: 24),
-            if (_savedPlantId != null)
-              TextButton.icon(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ImagesListScreen()),
-                ),
-                icon: const Icon(Icons.history),
-                label: const Text('Xem lịch sử đã lưu'),
-              ),
-            _buildWarningBox(),
-            const SizedBox(height: 16),
-
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: ElevatedButton.icon(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(
-                  Icons.camera_alt_outlined,
-                  color: AppColors.lightSurface,
-                ),
-                label: const Text(
-                  'Chụp lại',
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.lightSurface,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1B5E20),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(25),
-                  ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 20),
           ],
         ),
       ),
     );
   }
 
+  Widget _buildHeader(BuildContext context) {
+    final auth = context.watch<AuthNotifier?>();
+    final name = auth?.displayName ?? 'MA';
+    final initials = name.trim().isNotEmpty
+        ? name.trim().substring(0, name.trim().length >= 2 ? 2 : 1).toUpperCase()
+        : 'MA';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.pop(context),
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFECEFED)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0A181D1A),
+                    blurRadius: 12,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                LucideIcons.chevronLeft,
+                size: 20,
+                color: Color(0xFF181D1A),
+              ),
+            ),
+          ),
+          const Text(
+            'Kết quả nhận diện',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF181D1A),
+              letterSpacing: -0.2,
+            ),
+          ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GestureDetector(
+                onTap: () {
+                  // TODO: Wire share action when share feature is available
+                },
+                child: Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFECEFED)),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0A181D1A),
+                        blurRadius: 12,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    LucideIcons.share2,
+                    size: 18,
+                    color: Color(0xFF181D1A),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                width: 42,
+                height: 42,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFFD4F2A7),
+                ),
+                child: Center(
+                  child: Text(
+                    initials,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF181D1A),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildTopMatchCard(PlantPrediction plant) {
+    final hasWarnings = plant.warnings.isNotEmpty;
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0A181D1A),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Stack(
             children: [
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
+                  top: Radius.circular(24),
                 ),
                 child: Image.file(
-                  File(
-                    widget.pathImg,
-                  ), // Hiển thị trực tiếp ảnh người dùng vừa chụp
-                  height: 200,
+                  File(widget.pathImg),
+                  height: 210,
                   width: double.infinity,
                   fit: BoxFit.cover,
                   errorBuilder: (context, error, stackTrace) {
-                    return Image.network(
-                      plant.imageUrl ?? 'https://via.placeholder.com/400x200',
-                      height: 200,
-                      width: double.infinity,
-                      fit: BoxFit.cover,
-                    );
+                    if (plant.imageUrl != null) {
+                      return Image.network(
+                        plant.imageUrl!,
+                        height: 210,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _imageFallback(210),
+                      );
+                    }
+                    return _imageFallback(210);
                   },
                 ),
               ),
               Positioned(
-                top: 12,
-                left: 12,
+                top: 14,
+                left: 14,
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    'Độ tin cậy cao nhất • ${plant.confidenceLabel}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 12,
-                right: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'Ảnh bạn chụp',
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFF1B5E20),
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 12,
-                left: 12,
-                right: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.9),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        plant.commonName,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 16,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                    color: Colors.white.withValues(alpha: 0.95),
+                    borderRadius: BorderRadius.circular(9999),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x14000000),
+                        blurRadius: 8,
+                        offset: Offset(0, 2),
                       ),
-                      const SizedBox(height: 2),
-                      SizedBox(
-                        height: 16,
-                        child: Marquee(
-                          text: plant.scientificName,
-                          style: const TextStyle(
-                            fontStyle: FontStyle.italic,
-                            fontSize: 12,
-                          ),
-                          blankSpace: 30,
-                          velocity: 30,
-                          pauseAfterRound: const Duration(seconds: 1),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0xFF16A34A),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Độ tin cậy ${plant.confidenceLabel}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF181D1A),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
+              Positioned(
+                top: 14,
+                right: 14,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xAA181D1A),
+                    borderRadius: BorderRadius.circular(9999),
+                  ),
+                  child: const Text(
+                    'Ảnh bạn chụp',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.all(12.0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    width: double.infinity,
-                    height: 48,
-                    child: ElevatedButton(
-                      onPressed: () => _openDetailSheet(plant),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF1B5E20),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                      ),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            'Xem chi tiết',
-                            style: TextStyle(
-                              fontSize: 16,
-                              color: AppColors.lightSurface,
-                            ),
-                          ),
-                          SizedBox(width: 8),
-                          Icon(
-                            Icons.arrow_forward,
-                            size: 20,
-                            color: AppColors.lightSurface,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                _SaveButton(
-                  isSaving: _savingPlantId == plant.plantId,
-                  isSaved: _savedPlantId == plant.plantId,
-                  disabled: _isSaving || _savedPlantId != null,
-                  onPressed: () => _saveToHistoryAndMap(plant),
-                ),
-              ],
-            ),
-          ),
-          if (widget.feedbackImagePath != null &&
-              widget.result['feedback_token'] != null)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: OutlinedButton.icon(
-                  onPressed: _feedbackSent || _feedbackSending
-                      ? null
-                      : _sendFeedback,
-                  icon: _feedbackSending
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Icon(
-                          _feedbackSent
-                              ? Icons.check_circle_outline
-                              : Icons.volunteer_activism_outlined,
-                        ),
-                  label: Text(
-                    _feedbackSent ? 'Đã gửi ảnh' : 'Gửi ảnh cải thiện AI',
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1B5E20),
-                    side: const BorderSide(color: Color(0xFF1B5E20)),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Nút "Lưu vào Lịch sử & Bản đồ" — hiển thị spinner khi đang gọi API.
-  Widget _buildSuggestionCard(PlantPrediction plant) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.network(
-              plant.imageUrl ?? 'https://via.placeholder.com/80',
-              width: 60,
-              height: 60,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) => Container(
-                width: 60,
-                height: 60,
-                color: Colors.grey.shade300,
-                child: const Icon(
-                  Icons.image_not_supported,
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
+            padding: const EdgeInsets.all(18.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   plant.commonName,
                   style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 20,
+                    color: Color(0xFF181D1A),
+                    letterSpacing: -0.3,
                   ),
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 4),
                 SizedBox(
-                  height: 16,
+                  height: 18,
                   child: Marquee(
                     text: plant.scientificName,
-                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                    style: const TextStyle(
+                      fontStyle: FontStyle.italic,
+                      fontSize: 13,
+                      color: Color(0xFF6C7570),
+                    ),
                     blankSpace: 30,
                     velocity: 30,
                     pauseAfterRound: const Duration(seconds: 1),
                   ),
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'Độ tin cậy • ${plant.confidenceLabel}',
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.green,
-                  ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    // TODO: Replace with plant family field if added to PlantPrediction model
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF2F4F3),
+                        borderRadius: BorderRadius.circular(9999),
+                      ),
+                      child: const Text(
+                        'Thảo dược',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF6C7570),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: hasWarnings
+                            ? const Color(0xFFFEF3C7)
+                            : const Color(0xFFDCFCE7),
+                        borderRadius: BorderRadius.circular(9999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            hasWarnings
+                                ? LucideIcons.alertTriangle
+                                : LucideIcons.shieldCheck,
+                            size: 13,
+                            color: hasWarnings
+                                ? const Color(0xFFD97706)
+                                : const Color(0xFF16A34A),
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            hasWarnings ? 'Cần lưu ý' : 'An toàn',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: hasWarnings
+                                  ? const Color(0xFFB45309)
+                                  : const Color(0xFF15803D),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 48,
+                        child: ElevatedButton(
+                          onPressed: () => _openDetailSheet(plant),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF97D735),
+                            foregroundColor: const Color(0xFF181D1A),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(9999),
+                            ),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Xem chi tiết',
+                                style: TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF181D1A),
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(
+                                LucideIcons.arrowRight,
+                                size: 18,
+                                color: Color(0xFF181D1A),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _SaveButton(
+                      isSaving: _savingPlantId == plant.plantId,
+                      isSaved: _savedPlantId == plant.plantId,
+                      disabled: _isSaving || _savedPlantId != null,
+                      onPressed: () => _saveToHistoryAndMap(plant),
+                    ),
+                  ],
+                ),
+                if (widget.feedbackImagePath != null &&
+                    widget.result['feedback_token'] != null) ...[
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 44,
+                    child: OutlinedButton.icon(
+                      onPressed: _feedbackSent || _feedbackSending
+                          ? null
+                          : _sendFeedback,
+                      icon: _feedbackSending
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Icon(
+                              _feedbackSent
+                                  ? LucideIcons.checkCircle
+                                  : LucideIcons.heartHandshake,
+                              size: 18,
+                            ),
+                      label: Text(
+                        _feedbackSent ? 'Đã gửi ảnh' : 'Gửi ảnh cải thiện AI',
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: const Color(0xFF2C6B47),
+                        side: const BorderSide(color: Color(0xFFD4F2A7), width: 1.5),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(9999),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
-          ),
-          Column(
-            children: [
-              ElevatedButton(
-                onPressed: () => _openDetailSheet(plant),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF1B5E20),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  minimumSize: Size.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                ),
-                child: const Text(
-                  'Xem chi tiết',
-                  style: TextStyle(fontSize: 12, color: AppColors.lightSurface),
-                ),
-              ),
-              const SizedBox(height: 6),
-              // Tuỳ chọn nâng cao: lưu đề xuất khác khi Top 1 chưa chuẩn.
-              _SaveIconButton(
-                isSaving: _savingPlantId == plant.plantId,
-                isSaved: _savedPlantId == plant.plantId,
-                disabled: _isSaving || _savedPlantId != null,
-                onPressed: () => _saveToHistoryAndMap(plant),
-              ),
-            ],
           ),
         ],
       ),
     );
   }
 
+  Widget _imageFallback(double height) {
+    return Container(
+      height: height,
+      width: double.infinity,
+      color: const Color(0xFFF2F4F3),
+      child: const Center(
+        child: Icon(
+          LucideIcons.leaf,
+          size: 40,
+          color: Color(0xFF9AA39E),
+        ),
+      ),
+    );
+  }
+
+  /// Nút "Lưu" hoặc đề xuất khác
+  Widget _buildSuggestionCard(PlantPrediction plant) {
+    return GestureDetector(
+      onTap: () => _openDetailSheet(plant),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A181D1A),
+              blurRadius: 16,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: Image.network(
+                plant.imageUrl ?? '',
+                width: 60,
+                height: 60,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  width: 60,
+                  height: 60,
+                  color: const Color(0xFFF2F4F3),
+                  child: const Icon(
+                    LucideIcons.leaf,
+                    size: 24,
+                    color: Color(0xFF9AA39E),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    plant.commonName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: Color(0xFF181D1A),
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 2),
+                  SizedBox(
+                    height: 16,
+                    child: Marquee(
+                      text: plant.scientificName,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontStyle: FontStyle.italic,
+                        color: Color(0xFF6C7570),
+                      ),
+                      blankSpace: 30,
+                      velocity: 30,
+                      pauseAfterRound: const Duration(seconds: 1),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Color(0xFF16A34A),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Độ tin cậy ${plant.confidenceLabel}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Color(0xFF2C6B47),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            _SaveIconButton(
+              isSaving: _savingPlantId == plant.plantId,
+              isSaved: _savedPlantId == plant.plantId,
+              disabled: _isSaving || _savedPlantId != null,
+              onPressed: () => _saveToHistoryAndMap(plant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildWarningBox() {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.grey.shade200,
-        borderRadius: BorderRadius.circular(12),
+        color: const Color(0xFFF2F4F3),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.info_outline, color: Colors.grey),
-          SizedBox(width: 12),
+          Icon(
+            LucideIcons.info,
+            size: 18,
+            color: Color(0xFF6C7570),
+          ),
+          SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Nếu mẫu đưa ra không giống với hình ảnh thực tế bạn đang thấy\nThử chụp gần gân lá (cây) hoặc chụp góc có ánh sáng rõ hơn',
-              style: TextStyle(fontSize: 10, color: Colors.black87),
+              'Nếu chưa chắc chắn, hãy chụp thêm ảnh ở nhiều góc hoặc gửi ảnh cho chuyên gia tư vấn.',
+              style: TextStyle(
+                fontSize: 12,
+                color: Color(0xFF6C7570),
+                height: 1.4,
+              ),
             ),
           ),
         ],
@@ -693,29 +942,30 @@ class _SaveButton extends StatelessWidget {
                 height: 16,
                 child: CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Colors.white,
+                  color: Color(0xFF181D1A),
                 ),
               )
             : Icon(
-                isSaved ? Icons.bookmark_added : Icons.bookmark_add_outlined,
-                color: Colors.white,
-                size: 20,
+                isSaved ? LucideIcons.check : LucideIcons.bookmark,
+                color: const Color(0xFF181D1A),
+                size: 18,
               ),
         label: Text(
           isSaving ? 'Đang lưu' : (isSaved ? 'Đã lưu' : 'Lưu'),
           style: const TextStyle(
             fontWeight: FontWeight.w700,
             fontSize: 14,
-            color: Colors.white,
+            color: Color(0xFF181D1A),
           ),
         ),
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryVariant,
-          foregroundColor: Colors.white,
+          backgroundColor: isSaved ? const Color(0xFFD4F2A7) : Colors.white,
+          foregroundColor: const Color(0xFF181D1A),
           elevation: 0,
+          side: const BorderSide(color: Color(0xFFECEFED), width: 1.5),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(9999),
           ),
         ),
       ),
@@ -740,28 +990,50 @@ class _SaveIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 32,
+      width: 40,
+      height: 40,
       child: ElevatedButton(
         onPressed: isSaving || disabled ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primaryVariant.withValues(alpha: 0.15),
-          foregroundColor: AppColors.primaryVariant,
+          backgroundColor: isSaved
+              ? const Color(0xFFD4F2A7)
+              : const Color(0xFFF2F4F3),
+          foregroundColor: const Color(0xFF181D1A),
           elevation: 0,
           padding: EdgeInsets.zero,
-          minimumSize: const Size(48, 32),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
+          minimumSize: const Size(40, 40),
+          shape: const CircleBorder(),
         ),
         child: isSaving
             ? const SizedBox(
-                width: 14,
-                height: 14,
-                child: CircularProgressIndicator(strokeWidth: 2),
+                width: 16,
+                height: 16,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: Color(0xFF181D1A),
+                ),
               )
-            : Icon(
-                isSaved ? Icons.bookmark_added : Icons.bookmark_add_outlined,
-                size: 18,
+            : Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (!isSaved)
+                    SizedBox(
+                      width: 0,
+                      height: 0,
+                      child: Icon(
+                        Icons.bookmark_add_outlined,
+                        size: 0,
+                        color: Colors.transparent,
+                      ),
+                    ),
+                  Icon(
+                    isSaved ? LucideIcons.check : LucideIcons.bookmark,
+                    size: 18,
+                    color: isSaved
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFF181D1A),
+                  ),
+                ],
               ),
       ),
     );

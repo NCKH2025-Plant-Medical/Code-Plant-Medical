@@ -2,17 +2,14 @@ import 'dart:async';
 
 import 'package:camerawesome/camerawesome_plugin.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:thunghiem1/controllers/auth_notifier.dart';
-import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:thunghiem1/core/image_compress.dart';
-import 'package:thunghiem1/screens/results_screen.dart';
-import 'package:thunghiem1/services/api_service.dart';
-import 'package:thunghiem1/widgets/back_nav_button.dart';
+import 'package:lucide_icons/lucide_icons.dart';
+import 'package:thunghiem1/screens/confirm_photo_screen.dart';
+import 'package:thunghiem1/widgets/corner_brackets.dart';
 import 'package:thunghiem1/widgets/error_dialog.dart';
-import 'package:thunghiem1/services/review_feedback_service.dart';
 
+/// Màn hình Camera nhận diện cây trồng
+/// Thiết kế bám sát media_1795787283258_c4bc3d04.jpg và plant_vision_universal_ui_skill.md
 class CameraScreen extends StatefulWidget {
   const CameraScreen({super.key});
 
@@ -21,191 +18,36 @@ class CameraScreen extends StatefulWidget {
 }
 
 class _CameraScreenState extends State<CameraScreen> {
-  final ApiService _apiService = ApiService();
   final ImagePicker _picker = ImagePicker();
 
+  CameraState? _cameraState;
   bool _isProcessing = false;
+  bool _showGrid = false;
+  String _selectedMode = 'Nhận diện cây';
 
-  Future<void> _handleCapture(BuildContext context, String imagePath) async {
+  /// Mở màn hình xác nhận ảnh trước khi gửi dự đoán
+  Future<void> _openConfirmScreen(String path) async {
     if (!mounted || _isProcessing) return;
     _isProcessing = true;
-
-    final colorScheme = Theme.of(context).colorScheme;
-    bool dialogShown = false;
-
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (BuildContext ctx) {
-        return Center(
-          child: CircularProgressIndicator(color: colorScheme.primary),
-        );
-      },
-    );
-    dialogShown = true;
-
-    Map<String, dynamic>? result;
-    Object? error;
-    Position? capturePosition;
-    String? feedbackImagePath;
-
     try {
-      // Nén ảnh trước khi gửi: max 1024px, jpeg quality 80
-      final compressedPath = await compressImageForUpload(imagePath);
-      feedbackImagePath = compressedPath;
-
-      // Lấy GPS chạy SONG SONG với API predict → không làm chậm trải nghiệm.
-      final results = await Future.wait<dynamic>([
-        _apiService
-            .predictImage(compressedPath)
-            .timeout(const Duration(seconds: 30)),
-        _getCurrentPosition(),
-      ]);
-      result = results[0] as Map<String, dynamic>;
-      capturePosition = results[1] as Position?;
-    } on TimeoutException {
-      error = Exception('Quá thời gian chờ. Vui lòng thử lại.');
-    } catch (e) {
-      error = e;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => ConfirmPhotoScreen(imagePath: path),
+        ),
+      );
     } finally {
-      _isProcessing = false;
-      // Đóng loading dialog trong finally, bất kể thành công hay lỗi
-      if (dialogShown && context.mounted) {
-        final nav = Navigator.of(context, rootNavigator: true);
-        if (nav.canPop()) nav.pop();
+      if (mounted) {
+        setState(() => _isProcessing = false);
       }
-    }
-
-    if (!context.mounted) return;
-
-    if (error != null) {
-      final msg = error.toString().replaceAll('Exception: ', '');
-      showErrorDialog(context, msg, title: 'Lỗi');
-      return;
-    }
-
-    // Kiểm tra kết quả: nếu status là "unknown" hoặc predictions rỗng → hiện dialog thông báo
-    final status = result?['status']?.toString() ?? '';
-    final predictions = result?['predictions'];
-    final bool isUnknown =
-        status == 'unknown' || (predictions is List && predictions.isEmpty);
-
-    if (isUnknown) {
-      final message =
-          result?['message']?.toString() ??
-          'Không nhận diện được. Vui lòng thử lại với ảnh rõ hơn.';
-      final send = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-          title: const Text('Không nhận diện được'),
-          content: Text(message),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Đóng'),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Gửi ảnh cho chuyên gia'),
-            ),
-          ],
-        ),
-      );
-      if (send == true && context.mounted && feedbackImagePath != null) {
-        final userId = context.read<AuthNotifier>().userId;
-        if (userId == null) {
-          showErrorDialog(
-            context,
-            'Vui lòng đăng nhập để gửi và quản lý ảnh của bạn.',
-            title: 'Cần đăng nhập',
-          );
-          return;
-        }
-        try {
-          final sent = await ReviewFeedbackService.askAndSubmit(
-            context,
-            imagePath: feedbackImagePath,
-            prediction: result!,
-            source: 'low_confidence',
-            userId: userId,
-          );
-          if (sent && context.mounted) {
-            await showDialog<void>(
-              context: context,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Cảm ơn bạn!'),
-                content: const Text(
-                  'Ảnh đã được gửi để chuyên gia thẩm định và cải thiện AI. '
-                  'Bạn có thể xem hoặc rút lại đồng ý trong Hồ sơ cá nhân.',
-                ),
-                actions: [
-                  FilledButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Đóng'),
-                  ),
-                ],
-              ),
-            );
-          }
-        } catch (_) {
-          if (context.mounted) {
-            showErrorDialog(
-              context,
-              'Không thể gửi ảnh. Vui lòng thử lại.',
-              title: 'Lỗi',
-            );
-          }
-        }
-      }
-      return; // Ở lại màn hình camera, không navigate
-    }
-
-    // Chuyển sang ResultScreen
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => ResultScreen(
-          result: result!,
-          pathImg: imagePath,
-          feedbackImagePath: feedbackImagePath,
-          capturePosition: capturePosition,
-        ),
-      ),
-    );
-  }
-
-  /// Lấy tọa độ GPS hiện tại (chạy ngầm, không chặn luồng chụp).
-  ///
-  /// Yêu cầu: "Sau khi chụp ảnh và trong lúc chờ API predict, lấy tọa độ
-  /// hiện tại của thiết bị... Nếu không lấy được GPS thì vẫn cho phép lưu
-  /// (chỉ không có tọa độ)".
-  ///
-  /// Không xin quyền ở đây — quyền vị trí đã được xin ở màn hình bản đồ.
-  /// Nếu chưa có quyền thì trả về null, không ném lỗi.
-  Future<Position?> _getCurrentPosition() async {
-    try {
-      final enabled = await Geolocator.isLocationServiceEnabled();
-      if (!enabled) return null;
-
-      var permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-      }
-      if (permission == LocationPermission.denied ||
-          permission == LocationPermission.deniedForever) {
-        return null;
-      }
-
-      return await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          timeLimit: Duration(seconds: 10),
-        ),
-      );
-    } catch (_) {
-      return null;
     }
   }
 
+  /// Xử lý ảnh chụp hoặc chọn từ thư viện
+  Future<void> _handleCapture(BuildContext context, String imagePath) async {
+    await _openConfirmScreen(imagePath);
+  }
+
+  /// Chọn ảnh từ thư viện thiết bị
   Future<void> _pickFromGallery() async {
     if (_isProcessing) return;
     try {
@@ -224,52 +66,517 @@ class _CameraScreenState extends State<CameraScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          CameraAwesomeBuilder.awesome(
-            saveConfig: SaveConfig.photo(),
-            onMediaCaptureEvent: (event) {
-              if (_isProcessing) return;
-              if (event.status == MediaCaptureStatus.success &&
-                  event.isPicture) {
-                event.captureRequest.when(
-                  single: (single) async {
-                    final path = single.file?.path;
-                    if (path != null) {
-                      await _handleCapture(context, path);
-                    }
-                  },
-                );
-              }
-            },
-          ),
+      backgroundColor: const Color(0xFFF5F6F5),
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top Action Bar (Nút Đóng X, Flash, Grid)
+            _buildTopBar(context),
 
-          // Nút BackNavButton ở góc trên bên trái
-          Positioned(
-            top: 0,
-            left: 16,
-            child: SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8.0),
-                child: BackNavButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
+            // Khung ngắm Camera bo góc 24px với 4 góc brackets và tâm ngắm
+            Expanded(
+              child: _buildCameraViewfinder(),
+            ),
+
+            // Hộp hướng dẫn mẹo đặt lá vào giữa
+            _buildTipCard(),
+
+            // Thanh chọn chế độ (Chẩn đoán | Nhận diện cây | Nhật ký vườn)
+            _buildModeSelector(),
+
+            // Thanh điều khiển dưới cùng (Thư viện ảnh | Chụp ảnh | Lật camera)
+            _buildBottomControls(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Thanh tác vụ trên cùng: [X] bên trái, [Flash] [Grid] bên phải
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          // Nút Đóng (X)
+          GestureDetector(
+            onTap: () => Navigator.of(context).pop(),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFECEFED)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0A181D1A),
+                    blurRadius: 12,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                LucideIcons.x,
+                size: 20,
+                color: Color(0xFF181D1A),
               ),
             ),
           ),
 
-          // Nút mở thư viện ảnh góc dưới bên trái
-          Positioned(
-            left: 16,
-            bottom: 32,
-            child: FloatingActionButton(
-              heroTag: 'gallery_btn',
-              onPressed: _pickFromGallery,
-              child: const Icon(Icons.photo_library),
+          // Cụm nút bên phải: Flash & Grid
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Nút bật/tắt Đèn Flash
+              GestureDetector(
+                onTap: () {
+                  _cameraState?.sensorConfig.switchCameraFlash();
+                  setState(() {});
+                },
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFECEFED)),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0A181D1A),
+                        blurRadius: 12,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: StreamBuilder<FlashMode>(
+                    stream: _cameraState?.sensorConfig.flashMode$,
+                    builder: (context, snapshot) {
+                      final isFlashOn = snapshot.data == FlashMode.on ||
+                          snapshot.data == FlashMode.always;
+                      return Icon(
+                        isFlashOn ? LucideIcons.zap : LucideIcons.zapOff,
+                        size: 20,
+                        color: isFlashOn
+                            ? const Color(0xFF16A34A)
+                            : const Color(0xFF181D1A),
+                      );
+                    },
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+
+              // Nút bật/tắt Lưới Grid 3x3
+              GestureDetector(
+                onTap: () {
+                  setState(() => _showGrid = !_showGrid);
+                },
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _showGrid
+                        ? const Color(0xFFD4F2A7)
+                        : Colors.white,
+                    border: Border.all(
+                      color: _showGrid
+                          ? const Color(0xFF97D735)
+                          : const Color(0xFFECEFED),
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0A181D1A),
+                        blurRadius: 12,
+                        offset: Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    LucideIcons.layoutGrid,
+                    size: 20,
+                    color: _showGrid
+                        ? const Color(0xFF16A34A)
+                        : const Color(0xFF181D1A),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Khung ngắm Camera bo góc 24px bọc trong ClipRRect
+  Widget _buildCameraViewfinder() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x12181D1A),
+            blurRadius: 20,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: CameraAwesomeBuilder.custom(
+          saveConfig: SaveConfig.photo(),
+          onMediaCaptureEvent: (event) {
+            if (_isProcessing) return;
+            if (event.status == MediaCaptureStatus.success && event.isPicture) {
+              event.captureRequest.when(
+                single: (single) async {
+                  final path = single.file?.path;
+                  if (path != null && mounted) {
+                    await _handleCapture(context, path);
+                  }
+                },
+              );
+            }
+          },
+          builder: (cameraState, preview) {
+            _cameraState = cameraState;
+            return Stack(
+              fit: StackFit.expand,
+              children: [
+                // Lưới 3x3 nếu bật
+                if (_showGrid) _buildGrid(),
+
+                // 4 góc brackets [ ]
+                const Positioned.fill(
+                  child: Padding(
+                    padding: EdgeInsets.all(18),
+                    child: CustomPaint(
+                      painter: CornerBracketsPainter(
+                        color: Colors.white,
+                        length: 30,
+                        strokeWidth: 3.5,
+                        radius: 12,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Tâm ngắm trung tâm (Reticle)
+                Center(
+                  child: _buildCenterReticle(),
+                ),
+
+                // Lưu ý: Đã loại bỏ phần "Đang dò vị trí lá..." theo đúng yêu cầu người dùng
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  /// Tâm ngắm trung tâm (Vòng tròn ngoài mờ, chấm tròn giữa xanh viền trắng)
+  Widget _buildCenterReticle() {
+    return IgnorePointer(
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: const Color(0xFF97D735).withValues(alpha: 0.55),
+            width: 1.5,
+          ),
+        ),
+        alignment: Alignment.center,
+        child: Container(
+          width: 14,
+          height: 14,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white,
+            border: Border.all(
+              color: const Color(0xFF97D735),
+              width: 3.5,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x3397D735),
+                blurRadius: 4,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Lưới grid 3x3 hỗ trợ căn góc chụp
+  Widget _buildGrid() {
+    return IgnorePointer(
+      child: CustomPaint(
+        painter: _GridLinesPainter(),
+        size: Size.infinite,
+      ),
+    );
+  }
+
+  /// Hộp hướng dẫn mẹo đặt lá cây vào giữa
+  Widget _buildTipCard() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x06181D1A),
+            blurRadius: 10,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: const Row(
+        children: [
+          Icon(
+            LucideIcons.info,
+            size: 18,
+            color: Color(0xFF16A34A),
+          ),
+          SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Đặt hoặc lá cây vào giữa khung hình để nhận diện chính xác hơn.',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF6C7570),
+                height: 1.35,
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  /// Thanh chuyển đổi chế độ chụp: Chẩn đoán | Nhận diện cây | Nhật ký vườn
+  Widget _buildModeSelector() {
+    final modes = ['Chẩn đoán', 'Nhận diện cây', 'Nhật ký vườn'];
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+      height: 44,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF2F4F3),
+        borderRadius: BorderRadius.circular(9999),
+      ),
+      child: Row(
+        children: modes.map((mode) {
+          final isSelected = _selectedMode == mode;
+          return Expanded(
+            child: GestureDetector(
+              onTap: () {
+                setState(() => _selectedMode = mode);
+              },
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                decoration: BoxDecoration(
+                  color: isSelected ? const Color(0xFFD4F2A7) : Colors.transparent,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: Center(
+                  child: Text(
+                    mode,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected
+                          ? const Color(0xFF181D1A)
+                          : const Color(0xFF6C7570),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+        }).toList(),
+      ),
+    );
+  }
+
+  /// Cụm nút điều khiển đáy: Thư viện ảnh | Chụp ảnh (nổi bật) | Lật camera
+  Widget _buildBottomControls() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Nút Thư viện ảnh
+          GestureDetector(
+            onTap: _pickFromGallery,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0A181D1A),
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    LucideIcons.image,
+                    size: 24,
+                    color: Color(0xFF181D1A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Thư viện ảnh',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6C7570),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Nút Chụp ảnh trung tâm (Vòng sáng ngoài, lõi xanh đậm với icon camera)
+          GestureDetector(
+            onTap: () {
+              if (_isProcessing) return;
+              _cameraState?.when(
+                onPhotoMode: (picState) => picState.takePhoto(),
+              );
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 76,
+                  height: 76,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFD4F2A7).withValues(alpha: 0.55),
+                  ),
+                  child: Container(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color(0xFF97D735),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Color(0x5997D735),
+                          blurRadius: 16,
+                          spreadRadius: 2,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        LucideIcons.camera,
+                        size: 28,
+                        color: Color(0xFF181D1A),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Chụp ảnh',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF181D1A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // Nút Lật camera
+          GestureDetector(
+            onTap: () {
+              _cameraState?.switchCameraSensor();
+            },
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0A181D1A),
+                        blurRadius: 12,
+                        offset: Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: const Icon(
+                    LucideIcons.refreshCw,
+                    size: 22,
+                    color: Color(0xFF181D1A),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Lật camera',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: Color(0xFF6C7570),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Painter vẽ lưới đường mảnh 3x3
+class _GridLinesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white.withValues(alpha: 0.25)
+      ..strokeWidth = 1.0;
+
+    final stepX = size.width / 3;
+    final stepY = size.height / 3;
+
+    // Đường dọc
+    canvas.drawLine(Offset(stepX, 0), Offset(stepX, size.height), paint);
+    canvas.drawLine(Offset(stepX * 2, 0), Offset(stepX * 2, size.height), paint);
+
+    // Đường ngang
+    canvas.drawLine(Offset(0, stepY), Offset(size.width, stepY), paint);
+    canvas.drawLine(Offset(0, stepY * 2), Offset(size.width, stepY * 2), paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -1,12 +1,10 @@
 import 'package:thunghiem1/widgets/error_dialog.dart' as thunghiem1_dialog;
 import 'package:thunghiem1/screens/auth/phone_input_screen.dart' as thunghiem1;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:thunghiem1/controllers/auth_notifier.dart';
 import 'package:thunghiem1/screens/shell/main_shell.dart';
-import 'package:thunghiem1/widgets/primary_button.dart';
-import 'package:thunghiem1/widgets/standard_text_field.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -93,321 +91,16 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          // Banner co giãn theo chiều cao màn hình để toàn bộ form
-          // hiển thị đầy đủ mà không cần cuộn.
-          final bannerHeight = (constraints.maxHeight * 0.18).clamp(
-            100.0,
-            200.0,
-          );
-
-          return Column(
-            children: [
-              _buildBanner(bannerHeight),
-              Expanded(child: _buildForm()),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildBanner(double height) {
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: Image.asset('assets/img/LoginBanner.jpg', fit: BoxFit.cover),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.2),
-                    Colors.black.withValues(alpha: 0.5),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Positioned(
-            top: 44,
-            left: 20,
-            child: GestureDetector(
-              onTap: () => Navigator.maybePop(context),
-              child: Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.3),
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.arrow_back_ios_new_rounded,
-                  size: 17,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildForm() {
-    return Container(
-      width: double.infinity,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(30),
-          topRight: Radius.circular(30),
-        ),
-      ),
-      // Đẩy form lên đè nhẹ lên banner cho gọn
-      transform: Matrix4.translationValues(0, -22, 0),
-      child: SingleChildScrollView(
-        // Chỉ cuộn khi màn hình quá thấp; bình thường mọi thứ vừa khít.
-        physics: const ClampingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(24, 30, 24, 12),
+      backgroundColor: const Color(0xFFF5F6F5),
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              'Welcome back',
-              style: GoogleFonts.inter(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Sign in to continue your plant journey.',
-              style: GoogleFonts.inter(
-                fontSize: 13,
-                color: Colors.grey.shade600,
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Input Email
-            const Text(
-              'Username',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 6),
-            StandardTextField(
-              hintText: 'Username...',
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              prefixIcon: Icon(
-                Icons.email_outlined,
-                size: 20,
-                color: Colors.grey.shade500,
-              ),
-            ),
-            const SizedBox(height: 12),
-
-            // Input Mật khẩu
-            const Text(
-              'Password',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 6),
-            StandardTextField(
-              hintText: '••••••••',
-              controller: _passwordController,
-              obscureText: _obscurePassword,
-              prefixIcon: Icon(
-                Icons.lock_outline,
-                size: 20,
-                color: Colors.grey.shade500,
-              ),
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  color: Colors.grey.shade500,
-                  size: 20,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-              ),
-            ),
-            const SizedBox(height: 4),
-
-            // Quên mật khẩu
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const thunghiem1.PhoneInputScreen(
-                        flow: thunghiem1.PhoneAuthFlow.forgotPassword,
-                      ),
-                    ),
-                  );
-                },
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                child: const Text(
-                  'Forgot password?',
-                  style: TextStyle(
-                    color: Color(0xFF1B4332),
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-
-            // Nút Sign In (PrimaryButton)
-            SizedBox(
-              width: double.infinity,
-              height: 50,
-              child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(
-                        color: Color(0xFF1B4332),
-                      ),
-                    )
-                  : PrimaryButton(
-                      text: 'Sign In',
-                      onPressed: _isSocialLoading ? null : _signInWithEmail,
-                    ),
-            ),
-            const SizedBox(height: 16),
-
-            // Divider OR CONNECT WITH
-            Row(
-              children: [
-                Expanded(
-                  child: Divider(color: Colors.grey.shade300, thickness: 1),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  child: Text(
-                    'OR CONNECT WITH',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.grey.shade500,
-                      letterSpacing: 0.5,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Divider(color: Colors.grey.shade300, thickness: 1),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-
-            // Nút Google
-            _buildSocialOutlineButton(
-              label: 'Continue with Google',
-              onPressed: _isSocialLoading || _isLoading
-                  ? () {}
-                  : () => _handleSocialLogin(
-                      () => context.read<AuthNotifier>().signInWithGoogle(),
-                    ),
-            ),
-            const SizedBox(height: 10),
-
-            // Nút Facebook
-            _buildSocialOutlineButton(
-              label: 'Continue with Facebook',
-              onPressed: _isSocialLoading || _isLoading
-                  ? () {}
-                  : () => _handleSocialLogin(
-                      () => context.read<AuthNotifier>().signInWithFacebook(),
-                    ),
-            ),
-            const SizedBox(height: 8),
-
-            // Facebook (fallback): dùng Firebase OAuth qua trình duyệt,
-            // dùng khi SDK Facebook native không mở được.
-            TextButton(
-              onPressed: _isSocialLoading || _isLoading
-                  ? null
-                  : () => _handleSocialLogin(
-                      () => context
-                          .read<AuthNotifier>()
-                          .signInWithFacebookViaFirebase(),
-                    ),
-              style: TextButton.styleFrom(
-                padding: EdgeInsets.zero,
-                minimumSize: Size.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              child: Text(
-                'Facebook (khác)?',
-                style: TextStyle(
-                  color: Colors.grey.shade500,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // Footer chuyển sang đăng ký
-            Center(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    "Don't have an account? ",
-                    style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-                  ),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const thunghiem1.PhoneInputScreen(
-                            flow: thunghiem1.PhoneAuthFlow.register,
-                          ),
-                        ),
-                      );
-                    },
-                    child: const Text(
-                      'Create an account',
-                      style: TextStyle(
-                        color: Color(0xFF1B4332),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                ],
+            _buildTopBar(context),
+            Expanded(
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: _buildForm(),
               ),
             ),
           ],
@@ -416,28 +109,369 @@ class _SignInScreenState extends State<SignInScreen> {
     );
   }
 
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.maybePop(context),
+            child: Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+                border: Border.all(color: const Color(0xFFECEFED)),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0A181D1A),
+                    blurRadius: 12,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                LucideIcons.chevronLeft,
+                size: 20,
+                color: Color(0xFF181D1A),
+              ),
+            ),
+          ),
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(LucideIcons.leaf, size: 18, color: Color(0xFF4A7C2C)),
+              SizedBox(width: 6),
+              Text(
+                'Plant Vision',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF181D1A),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildForm() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Đăng nhập',
+          style: TextStyle(
+            fontSize: 26,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF181D1A),
+            letterSpacing: -0.5,
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Form Card
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x0A181D1A),
+                blurRadius: 16,
+                offset: Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Tên đăng nhập',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF181D1A),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _emailController,
+                keyboardType: TextInputType.emailAddress,
+                style: const TextStyle(fontSize: 14.5),
+                decoration: InputDecoration(
+                  hintText: 'Nhập tên đăng nhập',
+                  hintStyle: const TextStyle(color: Color(0xFF9AA39E)),
+                  prefixIcon: const Icon(
+                    LucideIcons.user,
+                    size: 18,
+                    color: Color(0xFF6C7570),
+                  ),
+                  filled: true,
+                  fillColor: const Color(0xFFF2F4F3),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9999),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              const Text(
+                'Mật khẩu',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF181D1A),
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _passwordController,
+                obscureText: _obscurePassword,
+                style: const TextStyle(fontSize: 14.5),
+                decoration: InputDecoration(
+                  hintText: '••••••••',
+                  hintStyle: const TextStyle(color: Color(0xFF9AA39E)),
+                  prefixIcon: const Icon(
+                    LucideIcons.lock,
+                    size: 18,
+                    color: Color(0xFF6C7570),
+                  ),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword ? LucideIcons.eyeOff : LucideIcons.eye,
+                      color: const Color(0xFF6C7570),
+                      size: 18,
+                    ),
+                    onPressed: () {
+                      setState(() {
+                        _obscurePassword = !_obscurePassword;
+                      });
+                    },
+                  ),
+                  filled: true,
+                  fillColor: const Color(0xFFF2F4F3),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(9999),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Quên mật khẩu
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const thunghiem1.PhoneInputScreen(
+                          flow: thunghiem1.PhoneAuthFlow.forgotPassword,
+                        ),
+                      ),
+                    );
+                  },
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: const Text(
+                    'Quên mật khẩu?',
+                    style: TextStyle(
+                      color: Color(0xFF2C6B47),
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Nút Đăng nhập
+        SizedBox(
+          width: double.infinity,
+          height: 52,
+          child: ElevatedButton(
+            onPressed: _isLoading || _isSocialLoading ? null : _signInWithEmail,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF97D735),
+              foregroundColor: const Color(0xFF181D1A),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(9999),
+              ),
+            ),
+            child: _isLoading
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: Color(0xFF181D1A),
+                    ),
+                  )
+                : const Text(
+                    'Đăng nhập',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Divider
+        const Row(
+          children: [
+            Expanded(child: Divider(color: Color(0xFFECEFED), thickness: 1)),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                'Hoặc đăng nhập với',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF6C7570),
+                ),
+              ),
+            ),
+            Expanded(child: Divider(color: Color(0xFFECEFED), thickness: 1)),
+          ],
+        ),
+        const SizedBox(height: 14),
+
+        // Social Buttons Row: Google | Facebook
+        Row(
+          children: [
+            Expanded(
+              child: _buildSocialOutlineButton(
+                label: 'Google',
+                onPressed: _isSocialLoading || _isLoading
+                    ? () {}
+                    : () => _handleSocialLogin(
+                        () => context.read<AuthNotifier>().signInWithGoogle(),
+                      ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _buildSocialOutlineButton(
+                label: 'Facebook',
+                onPressed: _isSocialLoading || _isLoading
+                    ? () {}
+                    : () => _handleSocialLogin(
+                        () => context.read<AuthNotifier>().signInWithFacebook(),
+                      ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+
+        Center(
+          child: TextButton(
+            onPressed: _isSocialLoading || _isLoading
+                ? null
+                : () => _handleSocialLogin(
+                    () => context
+                        .read<AuthNotifier>()
+                        .signInWithFacebookViaFirebase(),
+                  ),
+            style: TextButton.styleFrom(
+              padding: EdgeInsets.zero,
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text(
+              'Dùng tài khoản Facebook khác',
+              style: TextStyle(
+                color: Color(0xFF6C7570),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        // Footer chuyển sang đăng ký
+        Center(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text(
+                'Chưa có tài khoản? ',
+                style: TextStyle(color: Color(0xFF6C7570), fontSize: 13),
+              ),
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const thunghiem1.PhoneInputScreen(
+                        flow: thunghiem1.PhoneAuthFlow.register,
+                      ),
+                    ),
+                  );
+                },
+                child: const Text(
+                  'Tạo tài khoản',
+                  style: TextStyle(
+                    color: Color(0xFF2C6B47),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _buildSocialOutlineButton({
     required String label,
     required VoidCallback onPressed,
   }) {
     return SizedBox(
-      width: double.infinity,
-      height: 46,
+      height: 48,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          side: BorderSide(color: Colors.grey.shade300, width: 1.2),
+          side: const BorderSide(color: Color(0xFFECEFED), width: 1.5),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(30),
+            borderRadius: BorderRadius.circular(9999),
           ),
           backgroundColor: Colors.white,
         ),
         child: Text(
           label,
           style: const TextStyle(
-            color: Colors.black87,
+            color: Color(0xFF181D1A),
             fontSize: 14,
-            fontWeight: FontWeight.w500,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

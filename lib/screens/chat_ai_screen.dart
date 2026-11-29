@@ -5,16 +5,17 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
+import 'package:lucide_icons/lucide_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:thunghiem1/config/app_config.dart';
 import 'package:thunghiem1/controllers/auth_notifier.dart';
+import 'package:thunghiem1/core/app_strings.dart';
 import 'package:thunghiem1/core/image_compress.dart';
 import 'package:thunghiem1/models/chat_message.dart';
 import 'package:thunghiem1/screens/chat_conversations_screen.dart';
 import 'package:thunghiem1/services/chat_box_service.dart';
-import 'package:thunghiem1/widgets/back_nav_button.dart';
 
 export 'package:thunghiem1/models/chat_message.dart'
     show ChatMessage, PlantResultItem;
@@ -32,7 +33,6 @@ class ChatAiScreen extends StatefulWidget {
 }
 
 class _ChatAiScreenState extends State<ChatAiScreen> {
-  static const Color _primary = Color(0xFF1B5E20);
   static const Color _primaryLight = Color(0xFF2E7D32);
   static String get _baseUrl => '${AppConfig.chatUrl}/api/v1';
 
@@ -735,77 +735,130 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
 
   PreferredSizeWidget _buildAppBar(ColorScheme colorScheme, bool isDark) {
     return AppBar(
-      backgroundColor: colorScheme.surface,
+      backgroundColor: isDark ? colorScheme.surface : const Color(0xFFF5F6F5),
       elevation: 0,
       scrolledUnderElevation: 0,
-      leadingWidth: 70,
+      leadingWidth: 58,
       leading: Padding(
         padding: const EdgeInsets.only(left: 16.0, top: 8.0, bottom: 8.0),
-        child: BackNavButton(onPressed: () => Navigator.pop(context)),
+        child: GestureDetector(
+          onTap: () => Navigator.pop(context),
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isDark ? colorScheme.surfaceContainerHighest : Colors.white,
+              border: Border.all(
+                color: isDark ? Colors.white12 : const Color(0xFFECEFED),
+              ),
+            ),
+            child: Icon(
+              LucideIcons.chevronLeft,
+              size: 20,
+              color: isDark ? Colors.white : const Color(0xFF181D1A),
+            ),
+          ),
+        ),
       ),
-      centerTitle: true,
+      centerTitle: false,
+      titleSpacing: 8,
       title: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
           const _AiAvatar(size: 36),
           const SizedBox(width: 10),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                'Hỏi đáp AI',
-                style: TextStyle(
-                  color: colorScheme.onSurface,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.tr('chat_title'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : const Color(0xFF181D1A),
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
+                  ),
                 ),
-              ),
-            ],
+                Text(
+                  context.tr('chat_ai_sub'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isDark ? Colors.white70 : const Color(0xFF6C7570),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ),
       actions: [
-        // Mở danh sách các cuộc trò chuyện.
-        IconButton(
-          icon: const Icon(Icons.forum_outlined),
-          tooltip: 'Danh sách cuộc trò chuyện',
-          onPressed: _openConversationsList,
-        ),
-        // Tạo cuộc trò chuyện mới.
         IconButton(
           icon: _isCreatingConversation
               ? const SizedBox(
-                  width: 20,
-                  height: 20,
+                  width: 18,
+                  height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.add_comment_outlined),
+              : const Icon(LucideIcons.edit, size: 19),
           tooltip: 'Cuộc trò chuyện mới',
           onPressed: _isCreatingConversation ? null : _startNewConversation,
         ),
-        // Nút xóa lịch sử chat — luôn hiện ở góc trên bên phải.
-        // Bấm vào sẽ hiện hộp thoại xác nhận trước khi xóa.
-        IconButton(
+        PopupMenuButton<String>(
           icon: _isDeleting
               ? const SizedBox(
-                  width: 20,
-                  height: 20,
+                  width: 18,
+                  height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.delete_outline_rounded),
-          tooltip: 'Xóa lịch sử chat',
-          // Chưa nạp xong lịch sử thì chưa cho xóa, tránh xóa nhầm phiên.
-          onPressed: (_isDeleting || !_historyLoaded)
-              ? null
-              : _confirmDeleteHistory,
+              : const Icon(LucideIcons.moreVertical, size: 19),
+          onSelected: (value) {
+            if (value == 'history') {
+              _openConversationsList();
+            } else if (value == 'delete' &&
+                !_isDeleting &&
+                _historyLoaded) {
+              _confirmDeleteHistory();
+            }
+          },
+          itemBuilder: (ctx) => [
+            const PopupMenuItem(
+              value: 'history',
+              child: Row(
+                children: [
+                  Icon(LucideIcons.messagesSquare, size: 18),
+                  SizedBox(width: 10),
+                  Text('Danh sách cuộc trò chuyện'),
+                ],
+              ),
+            ),
+            PopupMenuItem(
+              value: 'delete',
+              enabled: !_isDeleting && _historyLoaded,
+              child: const Row(
+                children: [
+                  Icon(LucideIcons.trash2, size: 18, color: Color(0xFFDC2626)),
+                  SizedBox(width: 10),
+                  Text(
+                    'Xóa lịch sử chat',
+                    style: TextStyle(color: Color(0xFFDC2626)),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
       bottom: PreferredSize(
         preferredSize: const Size.fromHeight(1),
         child: Divider(
           height: 1,
-          color: isDark ? Colors.white12 : Colors.black12,
+          color: isDark ? Colors.white12 : const Color(0xFFECEFED),
         ),
       ),
     );
@@ -815,120 +868,127 @@ class _ChatAiScreenState extends State<ChatAiScreen> {
     final canSend = _hasText && !_isTyping;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 16, 12),
-      decoration: BoxDecoration(
-        color: colorScheme.surface,
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            offset: const Offset(0, -2),
-            blurRadius: 10,
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+      color: isDark ? colorScheme.surface : const Color(0xFFF5F6F5),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+        decoration: BoxDecoration(
+          color: isDark ? colorScheme.surfaceContainerHighest : Colors.white,
+          borderRadius: BorderRadius.circular(9999),
+          border: Border.all(
+            color: isDark ? Colors.white12 : const Color(0xFFECEFED),
           ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          // Nút đính kèm ảnh (Thư viện / Camera)
-          IconButton(
-            icon: const Icon(Icons.add_a_photo_outlined, color: _primary),
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              offset: const Offset(0, 4),
+              blurRadius: 16,
+            ),
+          ],
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            IconButton(
+              icon: Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Color(0xFFF2F4F3),
                 ),
-                builder: (ctx) => SafeArea(
-                  child: Wrap(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.photo_library),
-                        title: const Text('Chọn ảnh từ thư viện'),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _sendImage(ImageSource.gallery);
-                        },
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.camera_alt),
-                        title: const Text('Chụp ảnh mới'),
-                        onTap: () {
-                          Navigator.pop(ctx);
-                          _sendImage(ImageSource.camera);
-                        },
-                      ),
-                    ],
+                child: const Icon(
+                  LucideIcons.plus,
+                  size: 18,
+                  color: Color(0xFF181D1A),
+                ),
+              ),
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  shape: const RoundedRectangleBorder(
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(24)),
                   ),
+                  builder: (ctx) => SafeArea(
+                    child: Wrap(
+                      children: [
+                        ListTile(
+                          leading: const Icon(LucideIcons.image),
+                          title: const Text('Chọn ảnh từ thư viện'),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _sendImage(ImageSource.gallery);
+                          },
+                        ),
+                        ListTile(
+                          leading: const Icon(LucideIcons.camera),
+                          title: const Text('Chụp ảnh mới'),
+                          onTap: () {
+                            Navigator.pop(ctx);
+                            _sendImage(ImageSource.camera);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            Expanded(
+              child: TextField(
+                controller: _messageController,
+                minLines: 1,
+                maxLines: 4,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.send,
+                style: const TextStyle(fontSize: 14.5),
+                decoration: InputDecoration(
+                  hintText: 'Nhắn cho Plant Vision...',
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF9AA39E),
+                    fontSize: 14,
+                  ),
+                  filled: false,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  border: InputBorder.none,
                 ),
-              );
-            },
-          ),
-          Expanded(
-            child: TextField(
-              controller: _messageController,
-              minLines: 1,
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.send,
-              style: const TextStyle(fontSize: 14.5),
-              decoration: InputDecoration(
-                hintText: 'Nhập câu hỏi về cây thuốc...',
-                hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
-                filled: true,
-                fillColor: isDark ? Colors.grey.shade900 : Colors.grey.shade100,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 12,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide(
-                    color: _primaryLight.withValues(alpha: 0.6),
-                    width: 1.2,
+                onSubmitted: (_) => _sendMessage(),
+              ),
+            ),
+            const SizedBox(width: 6),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              decoration: BoxDecoration(
+                color: canSend
+                    ? const Color(0xFF97D735)
+                    : const Color(0xFFF2F4F3),
+                shape: BoxShape.circle,
+              ),
+              child: Material(
+                color: Colors.transparent,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: canSend ? _sendMessage : null,
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Icon(
+                      canSend ? LucideIcons.send : LucideIcons.mic,
+                      color: canSend
+                          ? const Color(0xFF181D1A)
+                          : const Color(0xFF6C7570),
+                      size: 18,
+                    ),
                   ),
                 ),
               ),
-              onSubmitted: (_) => _sendMessage(),
             ),
-          ),
-          const SizedBox(width: 8),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            decoration: BoxDecoration(
-              gradient: canSend
-                  ? const LinearGradient(
-                      colors: [_primaryLight, _primary],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    )
-                  : null,
-              color: canSend
-                  ? null
-                  : (isDark ? Colors.grey.shade800 : Colors.grey.shade300),
-              shape: BoxShape.circle,
-            ),
-            child: Material(
-              color: Colors.transparent,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: canSend ? _sendMessage : null,
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Icon(
-                    Icons.send_rounded,
-                    color: canSend ? Colors.white : Colors.grey.shade500,
-                    size: 20,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -980,13 +1040,13 @@ class _AiAvatar extends StatelessWidget {
       height: size,
       decoration: const BoxDecoration(
         shape: BoxShape.circle,
-        gradient: LinearGradient(
-          colors: [Color(0xFF43A047), Color(0xFF1B5E20)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: Color(0xFFD4F2A7),
       ),
-      child: Icon(Icons.eco_rounded, color: Colors.white, size: size * 0.55),
+      child: Icon(
+        LucideIcons.leaf,
+        color: const Color(0xFF2C6B47),
+        size: size * 0.52,
+      ),
     );
   }
 }
@@ -1020,21 +1080,14 @@ class _MessageBubble extends StatelessWidget {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                gradient: isUser
-                    ? const LinearGradient(
-                        colors: [Color(0xFF2E7D32), Color(0xFF1B5E20)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      )
-                    : null,
                 color: isUser
-                    ? null
+                    ? const Color(0xFF97D735)
                     : (isDark ? Colors.grey.shade800 : Colors.white),
                 borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(18),
-                  topRight: const Radius.circular(18),
-                  bottomLeft: Radius.circular(isUser ? 18 : 4),
-                  bottomRight: Radius.circular(isUser ? 4 : 18),
+                  topLeft: const Radius.circular(20),
+                  topRight: const Radius.circular(20),
+                  bottomLeft: Radius.circular(isUser ? 20 : 4),
+                  bottomRight: Radius.circular(isUser ? 4 : 20),
                 ),
                 boxShadow: [
                   BoxShadow(
@@ -1101,8 +1154,8 @@ class _MessageBubble extends StatelessWidget {
                     message.text,
                     style: TextStyle(
                       color: isUser
-                          ? Colors.white
-                          : (isDark ? Colors.white : Colors.black87),
+                          ? const Color(0xFF181D1A)
+                          : (isDark ? Colors.white : const Color(0xFF181D1A)),
                       fontSize: 14.5,
                       height: 1.45,
                     ),
@@ -1206,7 +1259,7 @@ class _MessageBubble extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 10.5,
                         color: isUser
-                            ? Colors.white70
+                            ? const Color(0xFF2C6B47)
                             : (isDark ? Colors.white54 : Colors.black45),
                       ),
                     ),
